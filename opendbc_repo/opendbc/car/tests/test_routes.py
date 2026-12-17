@@ -4,6 +4,7 @@ from pathlib import Path
 from opendbc.car.values import PLATFORMS
 from opendbc.car.tests.routes import non_tested_cars, routes, unrecorded_route_gaps
 from opendbc.car.gm.values import CAR as GM
+from opendbc.car.mazda.values import CAR as MAZDA
 from opendbc.car.hyundai.values import CAR as HYUNDAI
 from opendbc.car.subaru.values import CAR as SUBARU
 from opendbc.car.tesla.values import CAR as TESLA
@@ -21,6 +22,7 @@ class TestRoutes(unittest.TestCase):
 
   def test_explicit_unrecorded_configuration_gaps(self):
     self.assertEqual(set(unrecorded_route_gaps), {
+      MAZDA.MAZDA_3_2019,
       HYUNDAI.HYUNDAI_I30_2026,
       GM.CHEVROLET_VOLT_CC, GM.CHEVROLET_VOLT_CAMERA_CC, GM.CHEVROLET_VOLT_FLASHED, GM.CHEVROLET_MALIBU_HYBRID_CC,
       TOYOTA.TOYOTA_PRIUS_RETROFIT, TESLA.TESLA_MODEL_S_HW1,

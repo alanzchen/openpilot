@@ -15,6 +15,36 @@ uint32_t microsecond_timer_get(void) {
 #include "opendbc/safety/modes/tesla_preap_pedal_transport.h"
 #include "opendbc/safety/ignition.h"
 
+// Host-only selector. No production safety mode, USB packet, or parameter
+// installs this unverified policy. Exercise the real RX/TX dispatcher in tests.
+#include "opendbc/safety/modes/mazda_gen2.h"
+
+// Exercise the stock AOL initializer's own rejection even though the
+// production registry now rejects nonzero parameters before calling it.
+safety_config safety_test_mazda_stock_init(uint16_t param) {
+  return mazda_hooks.init(param);
+}
+
+bool safety_test_mazda_gen2_start(void) {
+  if ((set_safety_hooks(SAFETY_MAZDA, 2U) != -1) || (alternative_experience != 0) ||
+      (current_safety_mode != SAFETY_NOOUTPUT) || (current_safety_config.tx_msgs_len != 0)) {
+    (void)set_safety_hooks(SAFETY_NOOUTPUT, 0U);
+    return false;
+  }
+  current_hooks = &mazda_gen2_hooks;
+  current_safety_config = current_hooks->init(2U);
+  for (int i = 0; i < current_safety_config.rx_checks_len; i++) {
+    rx_status[i] = (RxStatus){0};
+  }
+  return true;
+}
+
+void safety_test_mazda_gen2_request(bool enabled, bool lateral, bool longitudinal, bool resume) {
+  if (current_hooks == &mazda_gen2_hooks) {
+    mazda_gen2_request(enabled, lateral, longitudinal, resume);
+  }
+}
+
 // Capture checked internally scheduled CAN frames for native safety tests.
 #define RECORDED_CAN_CAPACITY 32
 static CANPacket_t recorded_can[RECORDED_CAN_CAPACITY];

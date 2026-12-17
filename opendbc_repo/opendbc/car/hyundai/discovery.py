@@ -106,20 +106,25 @@ CANFD_VARIANT_LAYOUTS = _canfd_variant_layouts()
 
 def normal_bus_topology(can_recv, *, clock=time.monotonic):
   deadline = clock() + .12
-  layouts = (NORMAL_BUS_LAYOUT, CLASSIC_NORMAL_BUS_LAYOUT)
-  observed = [{} for _ in layouts]
-  original_invalid = False
-  hda2_observed = {}
-  hda2_invalid = False
-  hda1_observed = {}
-  hda1_invalid = False
-  alternate_layouts = (*CANFD_VARIANT_LAYOUTS, MIXED_CAN_NORMAL_BUS_LAYOUT)
-  variants_observed = [{} for _ in alternate_layouts]
-  variants_invalid = [False for _ in alternate_layouts]
-  for _ in range(24):
+  for attempt in range(24):
     if clock() >= deadline:
       break
-    for packet in can_recv(wait_for_one=True):
+    packets = can_recv(wait_for_one=True)
+    if attempt == 0:
+      # This probe also supplies the initial Mazda, Volvo and other wiring
+      # evidence. Allocating the variant tables can trigger GC and exhaust
+      # the 120 ms window before the first CAN read.
+      layouts = (NORMAL_BUS_LAYOUT, CLASSIC_NORMAL_BUS_LAYOUT)
+      observed = [{} for _ in layouts]
+      original_invalid = False
+      hda2_observed = {}
+      hda2_invalid = False
+      hda1_observed = {}
+      hda1_invalid = False
+      alternate_layouts = (*CANFD_VARIANT_LAYOUTS, MIXED_CAN_NORMAL_BUS_LAYOUT)
+      variants_observed = [{} for _ in alternate_layouts]
+      variants_invalid = [False for _ in alternate_layouts]
+    for packet in packets:
       for frame in packet:
         key = (frame.src, frame.address)
         for layout, received in zip(layouts, observed, strict=True):

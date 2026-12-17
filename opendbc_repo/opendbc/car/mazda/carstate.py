@@ -4,10 +4,11 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
 from opendbc.car.mazda.values import CAR, DBC, LKAS_LIMITS, MazdaFlags
 from opendbc.car.mazda.stock_aol import qualified
+from opendbc.car.mazda.gen2state import Gen2State, gen2_parsers
 
 ButtonType = structs.CarState.ButtonEvent.Type
 
-DASHBOARD_CARS = frozenset(CAR)
+DASHBOARD_CARS = frozenset(model for model in CAR if model.config.flags == MazdaFlags.GEN1)
 
 
 class DashboardCameraParser(CANParser):
@@ -43,8 +44,12 @@ class CarState(CarStateBase):
     self.decel_button = 0
     self.cancel_button = 0
     self.dashboard_stop_sign = None
+    if CP.carFingerprint == CAR.MAZDA_3_2019:
+      self.gen2 = Gen2State()
 
   def update(self, can_parsers) -> structs.CarState:
+    if self.CP.carFingerprint == CAR.MAZDA_3_2019:
+      return self.gen2.update(self, can_parsers)
     cp = can_parsers[Bus.pt]
     cp_cam = can_parsers[Bus.cam]
 
@@ -159,6 +164,8 @@ class CarState(CarStateBase):
 
   @staticmethod
   def get_can_parsers(CP):
+    if CP.carFingerprint == CAR.MAZDA_3_2019:
+      return gen2_parsers(DBC[CP.carFingerprint][Bus.pt])
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], [], 0),
       Bus.cam: (DashboardCameraParser(DBC[CP.carFingerprint][Bus.pt])

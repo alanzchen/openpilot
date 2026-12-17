@@ -11,6 +11,8 @@ Ecu = CarParams.Ecu
 
 
 # Steer torque limits
+GEN2_DRIVER_ALLOWANCE = 1400
+
 
 class CarControllerParams:
   STEER_MAX = 800                # theoretical max_steer 2047
@@ -22,7 +24,12 @@ class CarControllerParams:
   STEER_STEP = 1  # 100 Hz
 
   def __init__(self, CP):
-    pass
+    if CP.carFingerprint == CAR.MAZDA_3_2019:
+      self.STEER_MAX = 8000
+      self.STEER_DELTA_UP = 45
+      self.STEER_DELTA_DOWN = 80
+      self.STEER_DRIVER_ALLOWANCE = GEN2_DRIVER_ALLOWANCE
+      self.STEER_DRIVER_MULTIPLIER = 5
 
 
 @dataclass
@@ -48,6 +55,9 @@ class MazdaFlags(IntFlag):
   # Static flags
   # Gen 1 hardware: same CAN messages and same camera
   GEN1 = 1
+  GEN2 = 2
+  # Observed Gen2 TI-family layout. These flags never select Panda safety.
+  TORQUE_INTERCEPTOR = 8
 
 
 @dataclass
@@ -68,6 +78,12 @@ class CAR(Platforms):
   MAZDA_3 = MazdaPlatformConfig(
     [MazdaCarDocs("Mazda 3 2017-18")],
     MazdaCarSpecs(mass=2875 * CV.LB_TO_KG, wheelbase=2.7, steerRatio=14.0)
+  )
+  MAZDA_3_2019 = MazdaPlatformConfig(
+    [],  # Engineering coverage only. No verified vehicle route.
+    MazdaCarSpecs(mass=3300 * CV.LB_TO_KG, wheelbase=2.725, steerRatio=15.59, centerToFrontRatio=0.38),
+    dbc_dict={Bus.pt: 'mazda_2019'},
+    flags=MazdaFlags.GEN2,
   )
   MAZDA_6 = MazdaPlatformConfig(
     [MazdaCarDocs("Mazda 6 2017-20")],
@@ -97,7 +113,15 @@ class Buttons:
   CANCEL = 4
 
 
+def validate_fw_match(candidate, live, offline):
+  # The recorded Gen2 set is deliberately narrower than generic exact/fuzzy matching.
+  if candidate != CAR.MAZDA_3_2019:
+    return True
+  return all(live.get((addr, sub)) == set(versions) for (_, addr, sub), versions in offline[candidate].items())
+
+
 FW_QUERY_CONFIG = FwQueryConfig(
+  validate_fw_match=validate_fw_match,
   fw_version_regex=br"[A-Z0-9-]{11,16}\x00{8,13}",
   requests=[
     # TODO: check data to ensure ABS does not skip ISO-TP frames on bus 0
