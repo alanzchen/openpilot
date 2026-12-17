@@ -28,6 +28,17 @@ class CarInterface(CarInterfaceBase):
   @staticmethod
   def _get_params(ret: structs.CarParams, candidate, fingerprint, car_fw, alpha_long, is_release, docs) -> structs.CarParams:
     ret.brand = "mazda"
+    if candidate == CAR.MAZDA_3_2019:
+      # Fingerprinting and passive telemetry only. Do not enable control
+      # before the Gen2/TI safety port is validated independently.
+      ret.dashcamOnly = True
+      ret.passive = True
+      ret.radarUnavailable = True
+      ret.pcmCruise = False
+      ret.openpilotLongitudinalControl = False
+      ret.alphaLongitudinalAvailable = False
+      ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.noOutput)]
+      return ret
     ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.mazda)]
     ret.radarUnavailable = True
     ret.deprecated.enableBsm = True

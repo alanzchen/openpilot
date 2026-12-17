@@ -45,6 +45,8 @@ class CarState(CarStateBase):
     self.dashboard_stop_sign = None
 
   def update(self, can_parsers) -> structs.CarState:
+    if self.CP.carFingerprint == CAR.MAZDA_3_2019:
+      return self._update_gen2_passive(can_parsers)
     cp = can_parsers[Bus.pt]
     cp_cam = can_parsers[Bus.cam]
 
@@ -157,8 +159,26 @@ class CarState(CarStateBase):
 
     return ret
 
+  def _update_gen2_passive(self, can_parsers) -> structs.CarState:
+    pt, cam = can_parsers[Bus.pt], can_parsers[Bus.cam]
+    ret = structs.CarState()
+    wheel = cam.vl["WHEEL_SPEEDS"]
+    self.parse_wheel_speeds(ret, wheel["FL"], wheel["FR"], wheel["RL"], wheel["RR"])
+    ret.steeringAngleDeg = pt.vl["STEER"]["STEER_ANGLE"]
+    ret.gasPressed = cam.vl["ENGINE_DATA"]["PEDAL_GAS"] > 0
+    ret.brakePressed = pt.vl["BRAKE_PEDAL"]["BRAKE_PRESSED"] == 1
+    ret.gearShifter = self.parse_gear_shifter(self.shifter_values.get(int(cam.vl["GEAR"]["GEAR"])))
+    ret.standstill = ret.vEgo < 0.1
+    return ret
+
   @staticmethod
   def get_can_parsers(CP):
+    if CP.carFingerprint == CAR.MAZDA_3_2019:
+      dbc = DBC[CP.carFingerprint][Bus.pt]
+      return {
+        Bus.pt: CANParser(dbc, [(name, 0) for name in ("STEER", "BRAKE_PEDAL")], 0),
+        Bus.cam: CANParser(dbc, [(name, 0) for name in ("WHEEL_SPEEDS", "ENGINE_DATA", "GEAR")], 2),
+      }
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], [], 0),
       Bus.cam: (DashboardCameraParser(DBC[CP.carFingerprint][Bus.pt])

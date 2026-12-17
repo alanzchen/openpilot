@@ -5,6 +5,14 @@ from opendbc.car.mazda.values import CAR
 Ecu = CarParams.Ecu
 
 FW_VERSIONS = {
+  CAR.MAZDA_3_2019: {
+    (Ecu.engine, 0x7e0, None): [b'PX13-188K2-H\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+    (Ecu.transmission, 0x7e1, None): [b'PX01-21PS1-E\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+    (Ecu.fwdCamera, 0x706, None): [b'BDGF-67WK2-C\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+    (Ecu.eps, 0x730, None): [b'BDGF-3216X-B\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+    (Ecu.fwdRadar, 0x764, None): [b'BDTS-67XK2-A\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+    (Ecu.abs, 0x760, None): [b'BCKA-4300F-E\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+  },
   CAR.MAZDA_CX5_2022: {
     (Ecu.eps, 0x730, None): [
       b'KBST-3210X-A-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',

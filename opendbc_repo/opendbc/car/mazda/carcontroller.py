@@ -3,7 +3,7 @@ from opendbc.car import Bus, structs
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.mazda import mazdacan
-from opendbc.car.mazda.values import CarControllerParams, Buttons
+from opendbc.car.mazda.values import CAR, CarControllerParams, Buttons
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
 
@@ -16,6 +16,9 @@ class CarController(CarControllerBase):
     self.brake_counter = 0
 
   def update(self, CC, CS, now_nanos):
+    if self.CP.carFingerprint == CAR.MAZDA_3_2019:
+      # Keep the passive port inert even if invoked outside card's passive gate.
+      return structs.CarControl.Actuators(), []
     _projection = self.learning_projection_observer
     if _projection is not None:
       _projection.begin(CC.actuators.torque, self.frame)
