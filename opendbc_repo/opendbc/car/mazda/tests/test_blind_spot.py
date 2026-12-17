@@ -11,6 +11,9 @@ class TestMazdaBlindSpot(unittest.TestCase):
     for model in CAR:
       with self.subTest(model=model):
         cp = CarInterface.get_params(model, gen_empty_fingerprint(), [], False, False, False)
+        if model == CAR.MAZDA_3_2019:
+          self.assertFalse(cp.deprecated.enableBsm)  # Not decoded by the passive port.
+          continue
         self.assertTrue(cp.deprecated.enableBsm)
         interface = CarInterface(cp)
         packer = CANPacker(DBC[model][Bus.pt])

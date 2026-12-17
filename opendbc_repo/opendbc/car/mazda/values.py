@@ -48,6 +48,7 @@ class MazdaFlags(IntFlag):
   # Static flags
   # Gen 1 hardware: same CAN messages and same camera
   GEN1 = 1
+  GEN2 = 2
 
 
 @dataclass
@@ -68,6 +69,12 @@ class CAR(Platforms):
   MAZDA_3 = MazdaPlatformConfig(
     [MazdaCarDocs("Mazda 3 2017-18")],
     MazdaCarSpecs(mass=2875 * CV.LB_TO_KG, wheelbase=2.7, steerRatio=14.0)
+  )
+  MAZDA_3_2019 = MazdaPlatformConfig(
+    [],  # Engineering candidate; do not advertise driver assistance.
+    MazdaCarSpecs(mass=3300 * CV.LB_TO_KG, wheelbase=2.725, steerRatio=15.59, centerToFrontRatio=0.38),
+    dbc_dict={Bus.pt: 'mazda_2019_passive'},
+    flags=MazdaFlags.GEN2,
   )
   MAZDA_6 = MazdaPlatformConfig(
     [MazdaCarDocs("Mazda 6 2017-20")],
