@@ -22,7 +22,8 @@ from opendbc.car.hyundai.values import CAR as HYUNDAI
 from opendbc.car.honda.discovery import (eps_needs_obd as honda_eps_needs_obd, nidec_bus0_topology,
                                          normal_bus_topology as honda_normal_bus_topology, radarless_bus0_topology)
 from opendbc.car.honda.values import CAR as HONDA, HondaFlags
-from opendbc.car.mazda.discovery import normal_bus0_topology as mazda_normal_bus0_topology
+from opendbc.car.mazda.discovery import normal_bus0_topology as mazda_normal_bus0_topology, retain_gen2_conflicts
+from opendbc.car.mazda.values import CAR as MAZDA, MazdaFlags
 from opendbc.car.chrysler.discovery import normal_bus_topology as chrysler_normal_bus_topology
 from opendbc.car.rivian.discovery import normal_bus0_topology as rivian_normal_bus0_topology
 from opendbc.car.subaru.discovery import normal_bus_topology as subaru_normal_bus_topology
@@ -149,8 +150,8 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
 
   normal_bus_packets = []
 
-  def observe_normal_bus(**kwargs):
-    packets = can_recv(**kwargs)
+  def observe_normal_bus(wait_for_one: bool = False):
+    packets = can_recv(wait_for_one=True) if wait_for_one else can_recv()
     normal_bus_packets.extend(packets)
     return packets
 
@@ -295,9 +296,13 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
 
   # CAN fingerprint
   # drain CAN socket so we get the latest messages
-  can_recv()
+  gen2_probe = fw_candidates == {MAZDA.MAZDA_3_2019}
+  receive = observe_normal_bus if gen2_probe else can_recv
+  receive()
   camera_cruise_messages: set[bytes] = set()
-  car_fingerprint, finger = can_fingerprint(can_recv, vin=vin, camera_cruise_messages=camera_cruise_messages)
+  car_fingerprint, finger = can_fingerprint(receive, vin=vin, camera_cruise_messages=camera_cruise_messages)
+  if gen2_probe:
+    retain_gen2_conflicts(finger, normal_bus_packets)
 
   exact_match = True
   source = CarParams.FingerprintSource.can
@@ -397,7 +402,7 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
     candidate = automatic_prius_candidate(candidate, car_fw)
 
   CarInterface = interfaces[candidate]
-  params_options = {'auto_pedal': False} if source == CarParams.FingerprintSource.fixed and candidate in interface_names['gm'] else {}
+  params_options: dict[str, bool | str] = {'auto_pedal': False} if source == CarParams.FingerprintSource.fixed and candidate in interface_names['gm'] else {}
   if candidate in (GM.GMC_YUKON_CC, HYUNDAI.HYUNDAI_KONA_EV_2023_NON_SCC):
     params_options['vin'] = vin
   CP: CarParams = CarInterface.get_params(candidate, fingerprints, car_fw, alpha_long_allowed, is_release, docs=False, **params_options)
@@ -405,6 +410,9 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
   CP.carFw = car_fw
   CP.fingerprintSource = source
   CP.fuzzyFingerprint = not exact_match
+  if candidate == MAZDA.MAZDA_3_2019 and (cached_params is not None or source != CarParams.FingerprintSource.fw or not exact_match):
+    # A cached or forced identity can select the decoder, never a TI variant.
+    CP.flags &= ~int(MazdaFlags.TORQUE_INTERCEPTOR)
 
   if pre_create_hook is not None:
     CP = pre_create_hook(CP, candidate, fingerprints, car_fw)

@@ -163,6 +163,9 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 # Dashcam or fallback configured as ideal car
 "MOCK" = [10.0, 10, 0.0]
 
+# MoreTore 59b8fe1, Gen2 TI review profile. No vehicle validation here.
+"MAZDA_3_2019" = [1.45, 3.0, 0.33]
+
 # Manually checked
 "HONDA_CIVIC_2022" = [2.5, 1.2, 0.15]
 "HONDA_HRV_3G" = [2.5, 1.2, 0.2]

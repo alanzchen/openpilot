@@ -23,6 +23,7 @@ from opendbc.car.leapmotor.values import CAR as LEAPMOTOR
 
 # Configurations with source tests but no matching CI recording.
 unrecorded_route_gaps = {
+  MAZDA.MAZDA_3_2019: "mazda/tests/test_gen2.py",
   HYUNDAI.HYUNDAI_I30_2026: "hyundai/tests/test_hyundai.py",
   SUBARU.SUBARU_CROSSTREK_2018: "subaru/tests/test_supported_firmware.py",
   GM.CHEVROLET_VOLT_CC: "gm/tests/test_volt_cc_gas.py",

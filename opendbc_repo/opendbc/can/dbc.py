@@ -26,6 +26,7 @@ from opendbc.car.psa.psacan import psa_checksum
 from opendbc.car.rivian.riviancan import rivian_checksum
 from opendbc.car.ford.fordcan import FORD_CHECKSUM_FIELDS, ford_checksum
 from opendbc.car.mg.mgcan import mg_checksum
+from opendbc.car.mazda.gen2can import mazda2019_checksum
 from opendbc.car.leapmotor.leapmotorcan import leapmotor_checksum
 
 
@@ -49,6 +50,7 @@ class SignalType:
   FORD_CHECKSUM = 16
   MG_CHECKSUM = 17
   RAY_PEDAL_CHECKSUM = 18
+  MAZDA_2019_CHECKSUM = 19
 
 
 @dataclass
@@ -315,6 +317,8 @@ def get_checksum_state(dbc_name: str) -> ChecksumState | None:
 
 def set_signal_type(sig: Signal, chk: ChecksumState | None, dbc_name: str, line_num: int, address: int) -> None:
   sig.calc_checksum = None
+  if dbc_name == "mazda_2019" and address in (0x220, 0x249):
+    chk = ChecksumState(SignalType.MAZDA_2019_CHECKSUM, mazda2019_checksum)
   if dbc_name == "hyundai_palisade_2023_generated" and address in (0x50, 0x51, 0x2A4):
     chk = ChecksumState(SignalType.HKG_CAN_FD_CHECKSUM, hkg_can_fd_checksum)
   if chk:

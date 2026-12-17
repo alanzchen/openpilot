@@ -5,7 +5,7 @@ from opendbc.car.mazda.values import CAR, MazdaFlags
 from openpilot.cereal import messaging
 
 MAX_AGE_NS = 150_000_000
-DASHBOARD_CARS = frozenset(CAR)
+DASHBOARD_CARS = frozenset(model for model in CAR if model.config.flags == MazdaFlags.GEN1)
 
 
 def capable(cp):

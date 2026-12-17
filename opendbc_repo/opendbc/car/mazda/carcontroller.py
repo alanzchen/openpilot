@@ -3,7 +3,8 @@ from opendbc.car import Bus, structs
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.mazda import mazdacan
-from opendbc.car.mazda.values import CarControllerParams, Buttons
+from opendbc.car.mazda.gen2controller import Gen2Controller
+from opendbc.car.mazda.values import CAR, CarControllerParams, Buttons
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
 
@@ -14,8 +15,15 @@ class CarController(CarControllerBase):
     self.apply_torque_last = 0
     self.packer = CANPacker(dbc_names[Bus.pt])
     self.brake_counter = 0
+    self.gen2 = Gen2Controller(CP, self.packer) if CP.carFingerprint == CAR.MAZDA_3_2019 else None
 
   def update(self, CC, CS, now_nanos):
+    if self.gen2 is not None:
+      self.gen2.update(CC, CS, now_nanos)
+      self.frame += 1
+      # Review candidates are deliberately separate from both sendcan and
+      # the actuators reported to Controls. No runtime setting connects them.
+      return structs.CarControl.Actuators(), []
     _projection = self.learning_projection_observer
     if _projection is not None:
       _projection.begin(CC.actuators.torque, self.frame)

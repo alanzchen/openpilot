@@ -556,6 +556,15 @@ int set_safety_hooks(uint16_t mode, uint16_t param) {
         continue;
       }
 #endif
+      // Only param 0 belongs to stable's Mazda mode. Refuse stale TI flags
+      // before Panda can select the intercept relay for a nominally valid mode.
+      if ((mode == SAFETY_MAZDA) && (param != 0U)) {
+        current_hooks = &nooutput_hooks;
+        current_safety_mode = SAFETY_NOOUTPUT;
+        current_safety_param = 0U;
+        current_safety_config = nooutput_init(0U);
+        continue;
+      }
       if ((mode == SAFETY_VOLVO) && (param != 0U) && (param != 2U) && (param != 8U)) {
         current_hooks = &nooutput_hooks;
         current_safety_mode = SAFETY_NOOUTPUT;

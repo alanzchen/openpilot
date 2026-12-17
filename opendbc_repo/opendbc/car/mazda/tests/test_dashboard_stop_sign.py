@@ -3,15 +3,17 @@ from types import SimpleNamespace
 import pytest
 from opendbc.can import CANPacker
 from opendbc.car import Bus, gen_empty_fingerprint
+from opendbc.car.can_definitions import CanData
 from opendbc.car.mazda.interface import CarInterface
 from opendbc.car.mazda.values import CAR, DBC
 from opendbc.car.mazda.tests.test_stock_startup import complete_frames, exercise_startup
 from openpilot.starpilot.car.mazda import dashboard
 
+GEN1 = tuple(model for model in CAR if model != CAR.MAZDA_3_2019)
 SUPPORTED = (CAR.MAZDA_CX5, CAR.MAZDA_CX5_2022, CAR.MAZDA_CX9_2021)
 
 
-@pytest.mark.parametrize('identity', list(CAR))
+@pytest.mark.parametrize('identity', GEN1)
 @pytest.mark.parametrize('alpha,release', ((False, False), (True, False), (False, True), (True, True)))
 def test_all_factory_variants_preserve_stock_ownership(identity, alpha, release):
   cp = CarInterface.get_params(identity, gen_empty_fingerprint(), [], alpha, release, False)
@@ -32,11 +34,13 @@ def test_actual_card_composes_original_camera_observation(identity, aol, monkeyp
     monkeypatch.setattr(dashboard.time, 'monotonic_ns', lambda: mono[0])
     monkeypatch.setattr(dashboard.time, 'clock_gettime_ns', lambda clock: mono[0] + offset)
     create = messaging.new_message
+
     def new_message(service=None, size=None, **kwargs):
       kwargs.setdefault('logMonoTime', mono[0])
       return create(service, size, **kwargs)
     monkeypatch.setattr(messaging, 'new_message', new_message)
     sent, send = [], card.pm.send
+
     def capture(service, event):
       if service == 'starpilotCarState':
         event = event.to_bytes()
@@ -70,7 +74,7 @@ def test_actual_card_composes_original_camera_observation(identity, aol, monkeyp
 def test_wrong_bus_and_dlc_cannot_create_camera_evidence(bus, length):
   cp = CarInterface.get_params(SUPPORTED[0], gen_empty_fingerprint(), [], False, False, False)
   ci = CarInterface(cp)
-  ci.update([(100_000_000_000, [(0x35F, bytes(length), bus)])])
+  ci.update([(100_000_000_000, [CanData(0x35F, bytes(length), bus)])])
   assert ci.CS.dashboard_stop_sign is None
 
 
@@ -95,7 +99,7 @@ def test_composition_preserves_other_evidence(age, health, monkeypatch):
   assert message.starpilotCarState.dashboardStopSign == int(valid)
 
 
-@pytest.mark.parametrize('identity', list(CAR))
+@pytest.mark.parametrize('identity', GEN1)
 def test_all_six_dom_dashboard_identities_observe_without_new_actuation(identity, monkeypatch):
   cp = CarInterface.get_params(identity, gen_empty_fingerprint(), [], False, False, False)
   ci = CarInterface(cp)
